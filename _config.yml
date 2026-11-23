@@ -91,3 +91,11 @@ exclude:
   - "*.gemspec"
   - content/README.md
   - docs
+  # Repo internals without front matter
+  - CLAUDE.md
+  - scripts
+  - tests
+  - workers
+  - playwright.config.js
+  - test-results
+  - playwright-report
