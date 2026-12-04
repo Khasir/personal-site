@@ -4,10 +4,10 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   globalTeardown: "./tests/e2e/global-teardown.js",
-  // Comment/guestbook tests share one local D1 database, so keep them
-  // sequential rather than racing each other against the same data.
+  // Spec files run in parallel against one local D1, so specs that assert on
+  // comments filter to their own (onlyMyComments). Tests within a file stay in order.
   fullyParallel: false,
-  workers: 1,
+  workers: 4,
   retries: 0,
   reporter: "list",
   use: {

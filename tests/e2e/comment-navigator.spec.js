@@ -1,10 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { selectText, uniqueTag, fakeIp } from "./helpers.js";
+import { selectText, uniqueTag, fakeIp, onlyMyComments } from "./helpers.js";
 
 const POST_URL = "/posts/hello-world/";
 
 test.beforeEach(async ({ page }) => {
   await page.setExtraHTTPHeaders({ "CF-Connecting-IP": fakeIp() });
+  // Other specs post to hello-world in parallel, so only count this test's threads
+  await onlyMyComments(page);
 });
 
 async function submitComment(page, { name, body }) {
