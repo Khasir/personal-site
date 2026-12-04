@@ -31,6 +31,8 @@ async function seedComments(page, phrases) {
     await submitComment(page, { name: `Ada-${tag}`, body: `Comment ${i} ${tag}` });
   }
   await page.reload();
+  // The nav stays hidden until the comments have loaded
+  await expect(nav(page)).toBeVisible();
   return tag;
 }
 
