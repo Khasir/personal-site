@@ -1,4 +1,4 @@
-// Writes a throwaway post with two {% floating %} sections for the e2e suite.
+// Writes a throwaway post with three {% floating %} sections for the e2e suite.
 import fs from "node:fs";
 import path from "node:path";
 import { FLOATING_FIXTURE_CONTENTS, FLOATING_FIXTURE_PATH } from "./floating-fixture-constants.js";

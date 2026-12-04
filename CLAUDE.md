@@ -110,8 +110,11 @@ Within a post/note body:
   refused there).
 - **Floating notes**: `{% floating title="..." text="..." %}` paragraphs
   `{% endfloating %}` (`_plugins/floating.rb`, a Liquid block tag modelled on
-  `gallery`; `text` optional, both inline markdown, no footnotes, no
-  unescaped `"` in the value). A single newline between each tag and the
+  `gallery`; at least one of `title`/`text` required, either can be left
+  out; both inline markdown, no footnotes, no unescaped `"` in the value).
+  `anchor="top"` stops the note following the reader (see below); any other
+  `anchor` value fails the build (`ANCHORS` in the plugin, so `centre`/
+  `bottom` could be added later). A single newline between each tag and the
   paragraphs around it is enough (the output starts/ends with a block-level
   `<div>`, which ends a kramdown paragraph); paragraphs *inside* need normal
   blank lines. Output is `div.floating-section[markdown=1] > aside.floating-note >
@@ -135,6 +138,14 @@ Within a post/note body:
   `top: calc(50vh - var(--floating-h) / 2)`; without JS it falls back to
   `top: 50vh; transform: translateY(-50%)` (bottom stops half a note short).
   Title is larger than body text, otherwise plain.
+  **`anchor="top"`** adds `.floating-section--anchor-top`: from 1150px up
+  `.floating-inner` is `position: static` in the track, so it sits level with
+  the first paragraph and scrolls away with it; under 1150px `.floating-note`
+  is `position: static`, a plain block above the first paragraph. The narrow
+  override lives in `@media (width < 1150px)` since its specificity would
+  otherwise beat the desktop `position: absolute`. A note taller than its
+  section runs past the section's end (could overlap the next note) —
+  accepted.
   Not available in encrypted posts (Liquid refused). Caveats: the note's text
   is inside `.entry-content`, so it's selectable/commentable and counts in
   comment text offsets (put the note in a post before adding comments near it
@@ -667,12 +678,13 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   it needs nothing in `content/images/`), also removed by
   `global-teardown.js`. `floating.spec.js` covers `{% floating %}` against
   another throwaway fixture post
-  (`tests/e2e/fixtures/setup-floating-fixture.js`, two sections, single-newline
-  authoring, removed by `global-teardown.js`): surrounding paragraphs intact, inline
-  markdown, title/text sizes, desktop margin position, top/centre/bottom
+  (`tests/e2e/fixtures/setup-floating-fixture.js`, three sections — the third
+  text-only with `anchor="top"` — single-newline authoring, removed by
+  `global-teardown.js`): surrounding paragraphs intact, inline
+  markdown, title/text sizes, optional title, desktop margin position, top/centre/bottom
   alignment via `getBoundingClientRect` while scrolling, hand-over between
-  sections, the no-JS fallback, size+font options, the 1150px threshold, and
-  the sticky bar at 375px. `interviews.spec.js` covers the interviews
+  sections, the no-JS fallback, size+font options, the 1150px threshold,
+  the sticky bar at 375px, and `anchor="top"` at both widths. `interviews.spec.js` covers the interviews
   section (no nav links in header/footer, feed not in the footer, list page
   shows non-hidden entries + feed link + `<head>` autodiscovery, not on the
   homepage/`/posts/`, entry page with `interview` label, hidden entry still

@@ -460,6 +460,13 @@ blockquote p.attribution { text-align: right; }
 }
 .entry-content .floating-title { margin: 0; font-size: 1.5rem; line-height: 1.3; }
 .entry-content .floating-text { margin: 0.25rem 0 0; }
+.entry-content .floating-text:first-child { margin-top: 0; }
+
+/* anchor="top" on narrow screens: a plain block above the first paragraph.
+   Kept out of the wide range so it can't override the margin track. */
+@media (width < 1150px) {
+  .floating-section--anchor-top .floating-note { position: static; }
+}
 
 /* Roomy screens: a full-height track in the left margin, holding a sticky note. */
 @media (min-width: 1150px) {
@@ -481,6 +488,8 @@ blockquote p.attribution { text-align: right; }
     top: calc(50vh - var(--floating-h) / 2);
     transform: none;
   }
+  /* anchor="top": level with the first paragraph, scrolls away with it. */
+  .floating-section--anchor-top .floating-inner { position: static; transform: none; }
 }
 
 /* Expansion sections (native <details>/<summary>) */

@@ -54,7 +54,7 @@ test.describe("floating notes", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(FLOATING_FIXTURE_URL);
-    await expect(page.locator(".floating-inner[data-floating-measured]")).toHaveCount(2);
+    await expect(page.locator(".floating-inner[data-floating-measured]")).toHaveCount(3);
   });
 
   test("renders with a single newline around the tags", async ({ page }) => {
@@ -62,10 +62,12 @@ test.describe("floating notes", () => {
     // The paragraphs either side of each tag are still ordinary paragraphs.
     await expect(content.locator(":scope > p", { hasText: "Intro paragraph before the first section." })).toHaveCount(1);
     await expect(content.locator(":scope > p", { hasText: "Between the sections." })).toHaveCount(1);
+    await expect(content.locator(":scope > p", { hasText: "Between the second and third sections." })).toHaveCount(1);
     await expect(content.locator(":scope > p", { hasText: "Closing paragraph after the last section." })).toHaveCount(1);
-    await expect(page.locator(".floating-section")).toHaveCount(2);
-    await expect(page.locator(".floating-section").first().locator(":scope > p")).toHaveCount(8);
-    await expect(page.locator(".floating-section").nth(1).locator(":scope > p")).toHaveCount(8);
+    await expect(page.locator(".floating-section")).toHaveCount(3);
+    for (const n of [0, 1, 2]) {
+      await expect(page.locator(".floating-section").nth(n).locator(":scope > p")).toHaveCount(8);
+    }
     // Nothing leaked through as literal markup.
     await expect(content).not.toContainText("{%");
     await expect(content).not.toContainText("markdown=");
@@ -85,6 +87,32 @@ test.describe("floating notes", () => {
     });
     expect(sizes.title).toBeGreaterThan(sizes.body);
     expect(sizes.text).toBe(sizes.body);
+  });
+
+  test("title is optional when text is given", async ({ page }) => {
+    const third = page.locator(".floating-section").nth(2);
+    await expect(third.locator(".floating-title")).toHaveCount(0);
+    await expect(third.locator(".floating-text em")).toHaveText("text");
+    const marginTop = await third.locator(".floating-text").evaluate((el) => getComputedStyle(el).marginTop);
+    expect(marginTop).toBe("0px");
+  });
+
+  test('desktop: anchor="top" stays level with the first paragraph while scrolling', async ({ page }) => {
+    const positions = await page.evaluate(() => {
+      const section = document.querySelectorAll(".floating-section")[2];
+      return {
+        note: getComputedStyle(section.querySelector(".floating-note")).position,
+        inner: getComputedStyle(section.querySelector(".floating-inner")).position,
+      };
+    });
+    expect(positions).toEqual({ note: "absolute", inner: "static" });
+
+    for (const [offset, at] of [[0, 600], [400, 360], [1000, 360]]) {
+      await scrollSectionTo(page, 2, offset, at);
+      const g = await geometry(page, 2);
+      near(g.inner.top, g.first.top);
+      expect(g.inner.right).toBeLessThanOrEqual(g.section.left);
+    }
   });
 
   test("desktop: sits in the left margin, fully on screen", async ({ page }) => {
@@ -181,5 +209,16 @@ test.describe("floating notes", () => {
     await scrollSectionEndTo(page, 0, 40);
     g = await geometry(page, 0);
     expect(g.note.bottom).toBeLessThanOrEqual(g.last.bottom + 1);
+  });
+
+  test('narrow: anchor="top" is a plain block that scrolls away', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.reload();
+
+    await scrollSectionTo(page, 2, 900, 400);
+    const g = await geometry(page, 2);
+    near(g.note.top, g.section.top);
+    expect(g.note.bottom).toBeLessThan(0);
+    expect(g.overflowX).toBe(false);
   });
 });

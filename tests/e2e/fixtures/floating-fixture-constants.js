@@ -1,6 +1,6 @@
-// Two floating sections, padded with enough filler to scroll through, written
-// the way a post would be: a single newline between each tag and the
-// paragraphs around it.
+// Three floating sections (the third text-only with anchor="top"), padded with
+// enough filler to scroll through, written the way a post would be: a single
+// newline between each tag and the paragraphs around it.
 const FILLER =
   "The quick brown fox jumps over the lazy dog while the afternoon light slowly " +
   "crosses the floor, and nobody in the room says anything for a long while. " +
@@ -29,6 +29,10 @@ export const FLOATING_FIXTURE_CONTENTS = [
   "Between the sections.",
   '{% floating title="Second note" %}',
   paragraphs("Section two", 8),
+  "{% endfloating %}",
+  "Between the second and third sections.",
+  '{% floating text="Anchored *text* only." anchor="top" %}',
+  paragraphs("Section three", 8),
   "{% endfloating %}",
   "Closing paragraph after the last section.",
   "",
