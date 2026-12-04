@@ -23,11 +23,12 @@ text `#000000`, links `#1155cc`; blockquotes background `#fff2cc`, border
 `#cbb99e`, text `#1b1b1a`.
 
 Header/footer share one nav (`_includes/nav.html`): `home / posts /
-guestbook`, diamond-separated; footer adds `rss` / `colophon`, header adds
-the accessibility menu (below). `rough notes` and `interviews` links exist behind `show_notes` /
-`show_interviews` params nothing currently passes `true` (see commit `c0ca090`
-for notes) — `/notes/` and `/interviews/` still work, just aren't linked. No
-copyright line, by design.
+interviews`, diamond-separated (both pass `show_interviews=true`); footer adds
+`rss` / `colophon`, header adds the accessibility menu (below). `rough notes`
+and `guestbook` links exist behind `show_notes` / `show_guestbook` params
+nothing currently passes `true` (see commits `c0ca090` and `3349ef3`) —
+`/notes/` and `/guestbook/` still work, just aren't linked. No copyright
+line, by design.
 
 ## Site architecture
 
@@ -86,6 +87,9 @@ overrides in `accessible.css` (with the option on, a pressed `.audio-btn` gets a
 outline via `:focus`/`:active`, since `:focus-visible` doesn't fire for mouse clicks). Tested in `tests/e2e/audio.spec.js` against
 throwaway fixtures (`fixtures/setup-audio-fixture.js` writes three posts and a
 generated silent WAV into `content/audio/`; `global-teardown.js` removes them).
+The local test server ignores `Range` headers, so Chromium can't seek the WAV;
+the seek test serves it through `page.route` with 206 responses
+(`serveAudioWithRanges()`).
 
 Within a post/note body:
 
@@ -217,9 +221,9 @@ A third collection alongside posts and notes (`interviews` in `_config.yml`,
 figures/galleries, encryption, comments, reactions and link previews all work.
 
 - **List page**: `/interviews/` (`interviews.md` → `_layouts/interviews-list.html`,
-  a copy of `notes-list.html`). **Not** linked from the header/footer nav
-  (`_includes/nav.html` has it behind `show_interviews`, which nothing
-  passes, same as notes) — reachable by direct link and from tag pages. **Not** on the
+  a copy of `notes-list.html`). Linked from the header/footer nav
+  (`show_interviews=true` in `header.html`/`footer.html`) and from tag
+  pages. **Not** on the
   homepage — `home.html` only lists posts. Comments are off on the list page
   (unlike `/notes/`); the intro copy is whatever's in `interviews.md`'s body.
 - **Own feed**: `/interviews/feed.xml` (`interviews-feed.xml`, hand-written
@@ -642,7 +646,9 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   keyboard reveal, add/remove, persistence, others' counts, blocked
   `localStorage`, rollback on failure, `99+` via a mocked
   `/api/comments` response) and the `/api/reactions` endpoint (counter
-  clamp, validation, 404 for guestbook entries); `encrypted-post.spec.js` covers the unlock flow (no plaintext in
+  clamp, validation, 404 for guestbook entries). Its `react()` helper waits
+  for the `/api/reactions` reply, since the server's re-render replaces the
+  pills and a second toggle is ignored while one is in flight; `encrypted-post.spec.js` covers the unlock flow (no plaintext in
   served HTML, wrong/correct password, subtitle hidden until unlock, kramdown output — headings, smart
   quotes, code, attribution, nested lists, footnotes — hidden HTML
   comments, external links, footnote hover previews) plus
@@ -687,7 +693,7 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   alignment via `getBoundingClientRect` while scrolling, hand-over between
   sections, the no-JS fallback, size+font options, the 1150px threshold,
   the sticky bar at 375px, and `anchor="top"` at both widths. `interviews.spec.js` covers the interviews
-  section (no nav links in header/footer, feed not in the footer, list page
+  section (nav links in header/footer, feed not in the footer, list page
   shows non-hidden entries + feed link + `<head>` autodiscovery, not on the
   homepage/`/posts/`, entry page with `interview` label, hidden entry still
   reachable, tag page, `/interviews/feed.xml` summary-only entries and its absence from

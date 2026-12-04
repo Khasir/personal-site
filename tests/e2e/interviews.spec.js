@@ -5,10 +5,10 @@ const FEED_URL = "/interviews/feed.xml";
 const feedAutodiscovery = (page) => page.locator(`head link[rel="alternate"][href="${FEED_URL}"]`);
 
 test.describe("interviews: navigation", () => {
-  test("header and footer don't link to interviews (unlisted, like notes)", async ({ page }) => {
+  test("header and footer link to interviews", async ({ page }) => {
     await page.goto("/");
     for (const nav of [page.locator(".site-header .site-nav"), page.locator(".site-footer .site-nav")]) {
-      await expect(nav.locator('a[href="/interviews/"]')).toHaveCount(0);
+      await expect(nav.locator('a[href="/interviews/"]')).toHaveText("interviews");
     }
   });
 
@@ -95,27 +95,32 @@ test.describe("interviews: feed", () => {
     const response = await request.get(FEED_URL);
     expect(response.ok()).toBe(true);
     const xml = await response.text();
+    // Note that the feed can hold real interviews, so assertions only ever
+    // print the feed's header or the fixture's own entry when they fail
+    const [head, ...entries] = xml.split("<entry");
+    const entry = entries.find((e) => e.includes(INTERVIEW_FIXTURE.url));
 
-    expect(xml).toContain('rel="self"');
-    expect(xml).toContain(FEED_URL);
-    expect(xml).toMatch(/<title type="html">[^<]*Interviews<\/title>/);
-    expect(xml).toContain(`<title type="html">${INTERVIEW_FIXTURE.title}</title>`);
-    expect(xml).toContain(INTERVIEW_FIXTURE.url);
-    expect(xml).toContain(INTERVIEW_FIXTURE.linkPreview);
+    expect(head).toContain('rel="self"');
+    expect(head).toContain(FEED_URL);
+    expect(head).toMatch(/<title type="html">[^<]*Interviews<\/title>/);
+    expect(entry, "the fixture interview has an entry in the feed").toBeDefined();
+    expect(entry).toContain(`<title type="html">${INTERVIEW_FIXTURE.title}</title>`);
+    expect(entry).toContain(INTERVIEW_FIXTURE.linkPreview);
     // Excerpt-only (the _config.yml default for interviews): the summary is
     // there, the full body isn't.
-    expect(xml).not.toContain("<content");
-    expect(xml).not.toContain(INTERVIEW_FIXTURE.body);
+    expect(entry).not.toContain("<content");
+    expect(entry).not.toContain(INTERVIEW_FIXTURE.body);
     // Dated from post_date, not the build time.
-    expect(xml).toContain("<published>2024-01-02");
-    expect(xml).toContain(`<category term="${INTERVIEW_TAG}" />`);
+    expect(entry).toContain("<published>2024-01-02");
+    expect(entry).toContain(`<category term="${INTERVIEW_TAG}" />`);
 
-    expect(xml).not.toContain(HIDDEN_INTERVIEW_FIXTURE.title);
+    expect(xml.includes(HIDDEN_INTERVIEW_FIXTURE.title), "the feed contains the hidden interview").toBe(false);
   });
 
   test("the main feed doesn't include interviews", async ({ request }) => {
     const xml = await (await request.get("/feed.xml")).text();
-    expect(xml).not.toContain(INTERVIEW_FIXTURE.title);
-    expect(xml).not.toContain("/interviews/");
+    // Note that posts may link to /interviews/ in their bodies, so check the fixture's URL only
+    expect(xml.includes(INTERVIEW_FIXTURE.title), "feed.xml contains the interview's title").toBe(false);
+    expect(xml.includes(INTERVIEW_FIXTURE.url), "feed.xml contains the interview's URL").toBe(false);
   });
 });

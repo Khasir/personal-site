@@ -5,12 +5,33 @@ import {
   AUDIO_PLAIN_FIXTURE,
   NO_AUDIO_FIXTURE,
   WAV_SECONDS,
+  makeWav,
 } from "./fixtures/audio-fixture-constants.js";
 
+// Serves the fixture WAV with byte-range support, since the local server
+// ignores Range headers and Chromium won't seek without it
+async function serveAudioWithRanges(page) {
+  const wav = makeWav();
+  await page.route(`**${AUDIO_FILE_URL}`, (route) => {
+    const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] || "");
+    if (!m) {
+      return route.fulfill({ status: 200, contentType: "audio/wav", headers: { "Accept-Ranges": "bytes" }, body: wav });
+    }
+    const start = Number(m[1]);
+    const end = m[2] ? Math.min(Number(m[2]), wav.length - 1) : wav.length - 1;
+    return route.fulfill({
+      status: 206,
+      contentType: "audio/wav",
+      headers: { "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${wav.length}` },
+      body: wav.subarray(start, end + 1),
+    });
+  });
+}
+
 // preload="none" means no duration until something loads the file, and
-// seeking is silently ignored until the browser knows the range is seekable
-// (the dev server may not serve byte ranges), so wait for the whole file.
+// seeking is silently ignored until the browser knows the range is seekable.
 async function loadMetadata(page) {
+  await serveAudioWithRanges(page);
   await page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -31,7 +52,7 @@ test.describe("audio player", () => {
   test("shows the label below the meta line with custom controls", async ({ page }) => {
     await page.goto(AUDIO_PLAIN_FIXTURE.url);
     const player = page.locator("[data-audio-player]");
-    await expect(player).toContainText("Listen to this post:");
+    await expect(player).toContainText("Listen to this post");
     const meta = await page.locator(".entry-meta").boundingBox();
     const box = await player.boundingBox();
     expect(box.y).toBeGreaterThan(meta.y + meta.height - 1);

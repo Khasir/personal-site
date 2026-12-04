@@ -41,10 +41,35 @@ function reactionsOf(item) {
   return item.locator(".comment-reactions");
 }
 
+function waitForReaction(page) {
+  return page.waitForResponse((res) => res.url().includes("/api/reactions") && res.request().method() === "POST");
+}
+
+// Checks +☺ sits in the same row as the pill, to its left. Re-measures until
+// the server's re-render has settled, since that replaces the pill.
+async function expectAddLeftOfPill(item) {
+  const add = item.locator(".reaction-add");
+  const pill = reactionsOf(item).locator(".reaction-pill");
+  await expect
+    .poll(async () => {
+      const pillBox = await pill.boundingBox();
+      const addBox = await add.boundingBox();
+      if (!pillBox || !addBox) return null;
+      return {
+        addLeftOfPill: addBox.x + addBox.width <= pillBox.x + 1,
+        sameRow: Math.abs(addBox.y - pillBox.y) < 8,
+      };
+    })
+    .toEqual({ addLeftOfPill: true, sameRow: true });
+}
+
+// Waits for the server's reply, since a second click on the same emoji is ignored until then
 async function react(item, label) {
+  const reacted = waitForReaction(item.page());
   await item.hover();
   await item.locator(".reaction-add").click();
   await item.locator(`.reaction-option[aria-label="${label}"]`).click();
+  await reacted;
 }
 
 test.describe("the reaction button and picker", () => {
@@ -122,13 +147,7 @@ test.describe("readable-font accessibility option", () => {
     expect(addBox.y).toBeGreaterThanOrEqual(bodyBox.y + bodyBox.height - 1);
 
     await react(item, "thumbs up");
-    // Wait for the re-render to settle
-    await expect(reactionsOf(item).locator(".reaction-pill")).toBeVisible();
-    await expect(add).toBeVisible();
-    const pillBox = await reactionsOf(item).locator(".reaction-pill").boundingBox();
-    const addAfter = await add.boundingBox();
-    expect(addAfter.x + addAfter.width).toBeLessThanOrEqual(pillBox.x + 1);
-    expect(Math.abs(addAfter.y - pillBox.y)).toBeLessThan(8);
+    await expectAddLeftOfPill(item);
   });
 });
 
@@ -146,15 +165,11 @@ test.describe("touch devices", () => {
     const addBox = await add.boundingBox();
     expect(addBox.y).toBeGreaterThanOrEqual(bodyBox.y + bodyBox.height - 1);
 
+    const reacted = waitForReaction(page);
     await add.click();
     await item.locator('.reaction-option[aria-label="thumbs up"]').click();
-    // Wait for the re-render to settle
-    await expect(reactionsOf(item).locator(".reaction-pill")).toBeVisible();
-    await expect(add).toBeVisible();
-    const pillBox = await reactionsOf(item).locator(".reaction-pill").boundingBox();
-    const addAfter = await add.boundingBox();
-    expect(addAfter.x + addAfter.width).toBeLessThanOrEqual(pillBox.x + 1);
-    expect(Math.abs(addAfter.y - pillBox.y)).toBeLessThan(8);
+    await reacted;
+    await expectAddLeftOfPill(item);
   });
 });
 
