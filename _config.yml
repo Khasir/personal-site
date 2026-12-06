@@ -99,3 +99,7 @@ exclude:
   - playwright.config.js
   - test-results
   - playwright-report
+
+# Ship _headers, which Jekyll would skip as an underscore file.
+include:
+  - _headers

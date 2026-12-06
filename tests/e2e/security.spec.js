@@ -113,3 +113,58 @@ test.describe("IPv6 rate limiting", () => {
     expect((await postFrom(`2001:db8:${hex()}:${hex()}::1`)).status()).toBe(201);
   });
 });
+
+test.describe("response headers", () => {
+  test("pages carry the CSP and the other security headers", async ({ request }) => {
+    for (const path of ["/", "/posts/hello-world/", "/guestbook/"]) {
+      const headers = (await request.get(path)).headers();
+      const csp = headers["content-security-policy"];
+      expect(csp, path).toBeTruthy();
+      expect(csp).toContain("default-src 'self'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("object-src 'none'");
+      expect(csp).toMatch(/script-src 'self'( 'sha256-[A-Za-z0-9+/=]+')+;/);
+      expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+      expect(headers["x-frame-options"]).toBe("DENY");
+      expect(headers["strict-transport-security"]).toMatch(/max-age=\d+/);
+      expect(headers["permissions-policy"]).toBeTruthy();
+    }
+  });
+
+  // Catches stale hashes. A blocked script or style logs a console error
+  // and fires securitypolicyviolation.
+  for (const path of ["/", "/posts/", "/posts/hello-world/", "/guestbook/", "/colophon/"]) {
+    test(`${path} loads without violating the CSP`, async ({ page }) => {
+      const problems = [];
+      page.on("console", (msg) => {
+        if (/content security policy/i.test(msg.text())) problems.push(msg.text());
+      });
+      await page.addInitScript(() => {
+        window.__cspViolations = [];
+        document.addEventListener("securitypolicyviolation", (e) => {
+          window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI || "inline"}`);
+        });
+      });
+
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+
+      expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test("the hashed inline scripts still run", async ({ page }) => {
+    // head.html applies a saved accessibility option before first paint.
+    await page.addInitScript(() => {
+      try { localStorage.setItem("a11y-size", "on"); } catch (e) {}
+    });
+    await page.goto("/posts/hello-world/");
+    await expect(page.locator("html")).toHaveAttribute("data-a11y-size", "on");
+
+    // entry.html keeps the authored title and lowercases the tab title.
+    const original = await page.locator("html").getAttribute("data-original-title");
+    expect(original).toBeTruthy();
+    expect(await page.title()).toBe(original.toLowerCase());
+  });
+});
