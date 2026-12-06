@@ -193,6 +193,27 @@ Within a post/note body:
   so no excerpt either. It gets the lock icon before its title: `entry.html` emits `<template data-lock-icon>` (built from `lock-icon.html`) on encrypted entries, and the preview clones it from the fetched page. Skipped for pointer listeners on `(hover: none)`
   (focus still works). The title is lowercased via CSS, with an override in
   `accessible.css`.
+- **Previous/next page arrows**: optional frontmatter `previous_page` and
+  `next_page`, each a URL to another page on the site (e.g. `/posts/foo/`,
+  run through `relative_url`). `_layouts/entry.html` includes
+  `_includes/page-pager.html` inside `.entry-content`, just before kramdown's
+  `<div class="footnotes"` (found with `replace_first`; at the very end if the
+  post has no footnotes). It's a `nav.page-pager` with hand-drawn arrow images
+  (`assets/img/arrow-previous.png` / `arrow-next.png`, 225x80, shown 6.5rem
+  wide so they scale with the larger-size option). "previous" / "next" labels
+  under the arrows (CSS `::after`, so no text enters `.entry-content` and the
+  comment offsets) are written but commented out in `main.css`; uncomment to
+  bring them back (the `.page-pager-link::after` rule is still live but draws
+  nothing without `content`). The pager is a two-column
+  grid with a gap of 4rem (10rem from 800px up, the same breakpoint as `.nowrap`), so previous sits just left of the centre line and
+  next just right of it (a lone one keeps its side). Being inside
+  `.entry-content`, the links get the internal link preview from
+  `page-previews.js` with no extra wiring, and the images have no text so
+  they don't shift comment offsets. The link's aria-label is just "previous
+  page" / "next page" (the target's title isn't known at build time). Not available
+  on encrypted posts (nothing is rendered for them). Tested in
+  `tests/e2e/page-pager.spec.js` against throwaway fixtures
+  (`fixtures/setup-pager-fixture.js`, three hidden posts).
 - **Quote attribution**: `> Quote.\n>\n> — Someone\n> {: .attribution}`
 - **Quote width**: blockquotes are centred by default (`margin: 1.5rem
   auto`), which only shows once one is narrowed: put
@@ -822,6 +843,12 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   (`tests/e2e/fixtures/setup-interview-fixture.js`, written to
   `content/_interviews/` — one visible, one `hidden`), removed by
   `global-teardown.js` (which also removes the directory if empty).
+  `page-pager.spec.js` covers the previous/next arrows (links, left/right
+  placement, images load, position before the footnotes or at the end, lone
+  next stays right, none without the fields, link preview on hover/focus, no
+  overflow at 375px) against three throwaway posts
+  (`tests/e2e/fixtures/setup-pager-fixture.js`), removed by
+  `global-teardown.js`. 
   `security.spec.js` covers the hardening end to end: `post_slug`
   rejection, 415/403 on non-JSON or foreign-`Origin` writes to all three
   endpoints (and that the guestbook form still posts), one rate-limit bucket

@@ -43,7 +43,19 @@ layout: default
   </div>
   {% else %}
   <div class="entry-content">
+    {%- if page.previous_page or page.next_page -%}
+    {%- comment -%} The arrows go just before kramdown's footnotes list, or at the very end without one. {%- endcomment -%}
+    {%- capture pager %}{% include page-pager.html %}{% endcapture -%}
+    {%- capture footnotes_open %}<div class="footnotes"{% endcapture -%}
+    {%- capture pager_then_footnotes %}{{ pager }}{{ footnotes_open }}{% endcapture -%}
+    {%- if content contains footnotes_open -%}
+    {{ content | replace_first: footnotes_open, pager_then_footnotes }}
+    {%- else -%}
+    {{ content }}{{ pager }}
+    {%- endif -%}
+    {%- else -%}
     {{ content }}
+    {%- endif %}
   </div>
   {% endif %}
 </article>

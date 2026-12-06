@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { FIXTURE_PATH } from "./fixtures/encrypted-fixture-constants.js";
 import { GALLERY_FIXTURE_PATH } from "./fixtures/gallery-fixture-constants.js";
 import { FLOATING_FIXTURE_PATH } from "./fixtures/floating-fixture-constants.js";
+import { PAGER_FIXTURES } from "./fixtures/pager-fixture-constants.js";
 import {
   HIDDEN_INTERVIEW_FIXTURE,
   INTERVIEW_FIXTURE,
@@ -26,6 +27,7 @@ export default async function globalTeardown() {
   } catch {
     // Missing or holds real audio -- leave it.
   }
+  for (const fixture of PAGER_FIXTURES) fs.rmSync(fixture.path, { force: true });
   fs.rmSync(FIXTURE_PATH, { force: true });
   fs.rmSync(GALLERY_FIXTURE_PATH, { force: true });
   fs.rmSync(FLOATING_FIXTURE_PATH, { force: true });

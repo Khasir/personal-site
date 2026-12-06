@@ -597,6 +597,35 @@ hr {
   width: 50%;
 }
 
+/* Previous/next page arrows (_includes/page-pager.html), just above the footnotes */
+
+/* Two equal columns, so the arrows sit either side of the centre line (and a lone one keeps its side) */
+.page-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4rem;
+  margin: 2.5rem 0 0;
+}
+@media (min-width: 800px) {
+  .page-pager { column-gap: 10rem; }
+}
+.page-pager-link {
+  display: block;
+  width: 6.5rem; /* matches the image, so the label centres under it */
+  text-align: center;
+}
+.page-pager-previous { grid-column: 1; justify-self: end; }
+.page-pager-next { grid-column: 2; justify-self: start; }
+.page-pager-link img {
+  display: block;
+  width: 100%; /* 6.5rem, in rem so it scales with the larger-size option */
+  height: auto;
+}
+/* Labels are generated, not text, so they stay out of comment offsets */
+/* .page-pager-previous::after { content: "previous"; }
+.page-pager-next::after { content: "next"; } */
+.page-pager-link::after { display: block; font-size: 0.9em; margin-top: 0.15rem; }
+
 /* Footnotes (kramdown-generated markup, decorated here) */
 
 .footnotes {

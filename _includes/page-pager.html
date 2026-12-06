@@ -1,0 +1,13 @@
+{%- comment -%}
+  Hand-drawn arrows to the `previous_page` / `next_page` frontmatter URLs.
+  Included by _layouts/entry.html, which places it just before the footnotes.
+  Links inside .entry-content get the internal link preview automatically (assets/js/page-previews.js).
+{%- endcomment -%}
+<nav class="page-pager" aria-label="adjacent pages">
+  {%- if page.previous_page -%}
+  <a class="page-pager-link page-pager-previous" href="{{ page.previous_page | relative_url }}" aria-label="previous page" rel="prev"><img src="{{ '/assets/img/arrow-previous.png' | relative_url }}" alt="" width="225" height="80"></a>
+  {%- endif -%}
+  {%- if page.next_page -%}
+  <a class="page-pager-link page-pager-next" href="{{ page.next_page | relative_url }}" aria-label="next page" rel="next"><img src="{{ '/assets/img/arrow-next.png' | relative_url }}" alt="" width="225" height="80"></a>
+  {%- endif -%}
+</nav>
