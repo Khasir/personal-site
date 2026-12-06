@@ -168,3 +168,38 @@ test.describe("response headers", () => {
     expect(await page.title()).toBe(original.toLowerCase());
   });
 });
+
+test.describe("published files", () => {
+  // There's no 404 page, so an unknown path returns the homepage.
+  // Either is fine as long as the file itself isn't served.
+  const internals = [
+    ["/CLAUDE.md", "Instructions from User"],
+    ["/README.md", "npm run"],
+    ["/scripts/encrypt-post.js", "ENCRYPTED_POST_PASSWORD"],
+    ["/scripts/lib/encrypted-post-crypto.js", "PBKDF2_ITERATIONS"],
+    ["/tests/e2e/helpers.js", "fakeIp"],
+    ["/tests/unit/comments-lib.test.js", "parseSubmission"],
+    ["/workers/comment-notifier/wrangler.jsonc", "database_id"],
+    ["/workers/comment-notifier/src/index.js", "RESEND_API_KEY"],
+    ["/functions/api/comments.js", "onRequestPost"],
+    ["/playwright.config.js", "defineConfig"],
+    ["/wrangler.toml", "database_id"],
+    ["/package.json", "devDependencies"],
+    ["/_config.yml", "collections_dir"],
+  ];
+
+  for (const [path, marker] of internals) {
+    test(`${path} is not published`, async ({ request }) => {
+      const res = await request.get(path);
+      if (res.status() === 404) return;
+      expect(res.headers()["content-type"]).toContain("text/html");
+      expect(await res.text()).not.toContain(marker);
+    });
+  }
+
+  test("the site's own files are still published", async ({ request }) => {
+    for (const path of ["/assets/js/comments.js", "/assets/css/main.css", "/robots.txt", "/llms.txt", "/feed.xml"]) {
+      expect((await request.get(path)).status(), path).toBe(200);
+    }
+  });
+});

@@ -122,4 +122,26 @@ describe("_config.yml", () => {
   test("ships _headers despite the leading underscore", () => {
     assert.ok(config.include.includes("_headers"));
   });
+
+  test("keeps repo internals out of the published site", () => {
+    for (const entry of ["CLAUDE.md", "README.md", "docs", "scripts", "tests", "workers", "functions", "migrations", "playwright.config.js", "wrangler.toml", "package.json"]) {
+      assert.ok(config.exclude.includes(entry), `${entry} should be in exclude`);
+    }
+  });
+
+  test("every top-level file or directory is either site source or excluded", () => {
+    // Anything at the repo root is published unless Jekyll skips it ("_" or ".")
+    // or it's in `exclude`. New entries go in `exclude` or the published list below.
+    const published = new Set([
+      "assets", "content", "colophon.md", "feed.xml", "guestbook.md", "index.md",
+      "interviews-feed.xml", "interviews.md", "llms.txt", "notes.md", "posts.md", "robots.txt",
+    ]);
+    const excluded = new Set(config.exclude);
+    const ignoredLocally = new Set(["node_modules", "vendor", "test-results", "playwright-report"]);
+    for (const name of fs.readdirSync(ROOT)) {
+      if (name.startsWith("_") || name.startsWith(".")) continue;
+      if (published.has(name) || excluded.has(name) || ignoredLocally.has(name)) continue;
+      assert.fail(`${name} would be copied into _site: add it to exclude in _config.yml (or to this test's published list).`);
+    }
+  });
 });
