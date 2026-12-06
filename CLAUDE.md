@@ -417,9 +417,11 @@ server-side check, no resistance to a determined attacker).
 Both backed by the same `comments` D1 table (`functions/`), split by a
 `kind` column.
 
-- **Instant, no moderation queue** — live as soon as POSTed. Guarded only by
-  a honeypot field and a per-IP rate limit (5/60s, 25/day, salted hash —
-  `functions/_lib/comments.js`); no CAPTCHA yet, but the path allows one.
+- **Instant, no moderation queue** — live as soon as POSTed. Guarded by a
+  honeypot field, a per-IP rate limit (5/60s, 25/day, salted hash; IPv6
+  counted per /64 — `functions/_lib/comments.js`), `post_slug` validation
+  and a same-origin/JSON-only check on every write (see "Security" below);
+  no CAPTCHA yet, but the path allows one.
 - **Hourly email digest** — see below.
 - **Overlapping highlights**: overlapping comment ranges are re-partitioned
   into non-overlapping `<mark>` segments each tagged with every covering
@@ -563,6 +565,97 @@ Deployment scope (as of writing):
 | Dev (`dev` branch) | Cloudflare Pages preview | `personal-site-comments-dev` | **Not deployed** |
 | Prod (`main` branch) | Cloudflare Pages production | `personal-site-comments` | **Deployed and live**, hourly |
 
+### Security
+
+Audited 2026-11-12 (code review of the repo outside `content/`, plus header
+checks against the live site). No critical findings. What was fixed, and
+what was found but deliberately left alone:
+
+**Fixed**
+
+- **`post_slug` validation** — `parsePostSlug()` in
+  `functions/_lib/comments.js`: trimmed, 1–200 chars, Unicode letters/digits
+  plus `-`, `_`, `/` only (so no spaces, dots, colons or newlines); invalid
+  is a 400, never truncated (a cut-off slug is a different thread). Used by
+  both `POST` and `GET /api/comments`. Before this, any string of any length
+  was stored and printed verbatim into the digest email, so anyone could put
+  a phishing line in it. A post whose filename slug has other punctuation
+  (e.g. a dot) would need the pattern widened, or its comments will 400.
+  Name/body/email limits were already the same in the forms and the function
+  (80 / 1000 / 254; the function truncates rather than rejects).
+- **Digest sanitising** — `displaySlug()` in
+  `workers/comment-notifier/src/lib.js` collapses control/invisible
+  characters and whitespace runs to one space and cuts at 80 chars, as a
+  second layer and for rows stored before the check. The notifier Worker
+  needs redeploying (`npm run notifier:deploy:prod`) to pick this up.
+- **Cross-origin writes** — `checkWriteRequest()` runs first in all three
+  `POST` handlers: `Content-Type` must be `application/json` (415), which a
+  cross-site form or no-preflight `fetch` can't send, and `Origin`, when
+  present, must equal the request's own origin (403). No `Origin` is allowed
+  (curl, Playwright's `request` fixture), since that isn't a visitor's
+  browser. The endpoints send no CORS headers, on purpose.
+- **IPv6 rate limiting** — `rateLimitBucket()`: IPv4 as-is, IPv6 reduced to
+  its /64 (`2001:db8:1:2::/64`), IPv4-mapped IPv6 treated as the IPv4
+  address, unparseable input matched exactly. `ip_hash` is the hash of that
+  bucket, so IPv6 rows written before this hash differently (only matters
+  for the 24h window).
+- **Build no longer publishes repo internals** — `CLAUDE.md`, `scripts/`,
+  `tests/`, `workers/`, `playwright.config.js` (and local
+  `test-results/`, `playwright-report/`) are in `exclude` in `_config.yml`;
+  they have no front matter, so Jekyll was copying them into `_site`.
+  **Anything new at the repo root needs adding there** (a unit test fails
+  otherwise).
+- **Security headers** — `_headers` at the repo root (shipped via `include`
+  in `_config.yml`, since Jekyll skips `_`-prefixed files). Static assets
+  only; Pages Functions responses don't get them. CSP: `default-src 'self'`;
+  `script-src 'self'` plus **SHA-256 hashes of the two inline scripts**
+  (`_includes/head.html`, `_layouts/entry.html`); `style-src 'self'
+  'unsafe-inline'` (needed for `style=""` attributes: figure widths, gallery
+  columns, `{: style=...}`); `img-src 'self' data: https:` (hit counter,
+  external images); `media-src`/`font-src`/`connect-src 'self'`;
+  `object-src`/`frame-src`/`frame-ancestors 'none'`; `base-uri`/`form-action
+  'self'`. Also `X-Frame-Options: DENY`, HSTS (one year, no
+  `includeSubDomains`/`preload`), and a `Permissions-Policy`.
+  - Editing either inline script changes its hash:
+    `tests/unit/security-headers.test.js` fails and prints the new value to
+    put in `_headers`. Hashes are over LF text (browsers normalise CRLF
+    before hashing, so a CRLF checkout matches the LF build). No Liquid
+    inside inline scripts, or the hash would vary per page.
+  - New inline `<script>`s, inline event handlers (`onclick=`), third-party
+    scripts, iframes (`frame-src`), external audio (`media-src`; the
+    `audio_file` full-URL form) or `fetch`es to other hosts are blocked
+    until `_headers` allows them. That includes raw HTML in posts and in
+    decrypted encrypted posts.
+
+**Found, not addressed (by choice, as of the audit)**
+
+- Encrypted posts leak plaintext through comments: each comment stores the
+  quote (≤500 chars) plus 64 chars either side, and `GET /api/comments`
+  serves it without the passphrase (the "known caveat" above, but it applies
+  to every comment). Likely fix: `comments: false` by default when
+  `encrypted`.
+- `env.IP_HASH_SALT || "dev-salt"` fails open at runtime; the build check
+  only covers `main`.
+- `ip_hash` is kept forever although only the last 24h is used.
+- The homepage hit counter sends visitor IPs to `hitscounter.dev`.
+- Guestbook emails: no server-side format check, unverifiable, harvestable
+  from `GET /api/guestbook`.
+- The rate-limit check and the insert are separate statements, so a burst of
+  parallel requests can exceed the limit by a few.
+- Reactions have no rate limit (documented choice). Adding one in D1 needs
+  somewhere to count per-IP writes, which `comment_reactions` (a bare
+  counter) can't do: a small `(ip_hash, window_start, count)` table, or
+  no table at all via a Cloudflare WAF rate-limiting rule on `/api/*`.
+- A JSON body of `null` makes `POST /api/comments` 500; the list endpoints
+  have no `LIMIT`; there's no `404.html`, so unknown paths return the
+  homepage with a 200.
+
+**Held up**: all SQL is parameterised; comment/guestbook text is rendered
+with `textContent`; no secrets in tracked files or git history; `npm audit`
+clean; encryption parameters sound. Not covered: `content/`, Cloudflare
+dashboard and Resend settings, Ruby gem advisories (`bundler-audit` not
+installed).
+
 ### Crawling / scraping stance
 
 `robots.txt` (blanket `Disallow: /`) and `llms.txt` (AI training opt-out) are
@@ -576,7 +669,11 @@ real enforcement but isn't turned on (account setting, not a repo change).
 
 - Connected to Cloudflare Pages, auto-deploying on push to `main` (prod) and
   `dev` (own preview URL) — confirm this still matches the Pages dashboard.
-- No custom domain yet — `*.pages.dev`.
+- Custom domain: `www.klogg.blog` (`url` in `_config.yml`; HTTP redirects
+  to HTTPS). The project's `*.pages.dev` hostname and preview URLs still
+  serve the site too unless restricted in the dashboard, which is why the
+  API's origin check compares against the request's own origin rather than
+  a hard-coded hostname.
 - `content/` submodule is public; Cloudflare fetches it automatically —
   confirm it's non-empty in the build log after any migration.
 - `IP_HASH_SALT` build check wired up for `main` (`node scripts/check-env.js
@@ -633,11 +730,17 @@ Open the URL Wrangler prints (typically http://localhost:8788).
 `npm test` runs both layers:
 
 - **Unit** (`tests/unit/`, Node's test runner) — validation/rate-limit/
-  hashing in `functions/_lib/comments.js`, request validation/grouping in
+  hashing in `functions/_lib/comments.js` (incl. `parsePostSlug`,
+  `checkWriteRequest`, `rateLimitBucket`), request validation/grouping in
   `functions/_lib/reactions.js`, plus the encrypt/decrypt
   round-trip in `scripts/lib/encrypted-post-crypto.js` (via Node's
   `crypto.webcrypto`) and the payload format/Liquid detection in
-  `scripts/lib/encrypted-post-payload.js`. `npm run test:unit`.
+  `scripts/lib/encrypted-post-payload.js`. `security-headers.test.js`
+  checks `_headers` (required headers/directives, every inline script in
+  `_layouts`/`_includes` hashed in `script-src` and no stale hashes) and
+  `_config.yml` (`_headers` included, internals excluded, nothing
+  unexpected at the repo root). The notifier's `lib.test.js` covers
+  `displaySlug`. `npm run test:unit`.
 - **E2E** (`tests/e2e/`, Playwright + Chromium) — things that only break
   with a real browser's Range/CSS engine: nested `<mark>`s from overlapping
   comments, selections crossing block boundaries, popover dismissal.
@@ -701,6 +804,13 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   (`tests/e2e/fixtures/setup-interview-fixture.js`, written to
   `content/_interviews/` — one visible, one `hidden`), removed by
   `global-teardown.js` (which also removes the directory if empty).
+  `security.spec.js` covers the hardening end to end: `post_slug`
+  rejection, 415/403 on non-JSON or foreign-`Origin` writes to all three
+  endpoints (and that the guestbook form still posts), one rate-limit bucket
+  per IPv6 /64, the headers on served pages, no CSP violations in a real
+  browser on several pages (console + `securitypolicyviolation`), the hashed
+  inline scripts still running, and repo internals not being served (an
+  unknown path returns the homepage as `text/html`, not a 404).
 
 Debugging: `npx playwright test --ui`, or `npx playwright show-trace <path>`
 on a saved trace (`test-results/`).
