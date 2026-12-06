@@ -665,6 +665,16 @@ mind before adding anything SEO/discoverability-oriented. Both are
 honor-system only; Cloudflare's dashboard "block AI bots" toggle would add
 real enforcement but isn't turned on (account setting, not a repo change).
 
+The same opt-out is also sent as `X-Robots-Tag: noai, noimageai` and
+`tdm-reservation: 1` response headers on every static file (`_headers`), and
+as matching `<meta name="robots" content="noai, noimageai">` and
+`<meta name="tdm-reservation" content="1">` tags in `_includes/head.html`.
+`tdm-reservation` is the W3C community TDM Reservation Protocol, while `noai`
+is a convention that only some crawlers read, so this is honor-system too. The
+`/api/*` responses don't get the headers, since `_headers` doesn't cover
+Pages Functions. Tested in `tests/e2e/ai-optout.spec.js` and
+`tests/unit/security-headers.test.js`.
+
 ### Current status
 
 - Connected to Cloudflare Pages, auto-deploying on push to `main` (prod) and
@@ -736,8 +746,9 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   round-trip in `scripts/lib/encrypted-post-crypto.js` (via Node's
   `crypto.webcrypto`) and the payload format/Liquid detection in
   `scripts/lib/encrypted-post-payload.js`. `security-headers.test.js`
-  checks `_headers` (required headers/directives, every inline script in
-  `_layouts`/`_includes` hashed in `script-src` and no stale hashes) and
+  checks `_headers` (required headers/directives, the AI opt-out headers,
+  every inline script in `_layouts`/`_includes` hashed in `script-src` and no
+  stale hashes), `_includes/head.html` (the AI opt-out meta tags) and
   `_config.yml` (`_headers` included, internals excluded, nothing
   unexpected at the repo root). The notifier's `lib.test.js` covers
   `displaySlug`. `npm run test:unit`.
@@ -811,6 +822,10 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   browser on several pages (console + `securitypolicyviolation`), the hashed
   inline scripts still running, and repo internals not being served (an
   unknown path returns the homepage as `text/html`, not a 404).
+  `ai-optout.spec.js` checks the served responses: the `X-Robots-Tag` and
+  `tdm-reservation` headers on pages, the feed, a stylesheet, `llms.txt` and
+  `robots.txt`, and exactly one `robots` and one `tdm-reservation` meta tag on
+  each page type.
 
 Debugging: `npx playwright test --ui`, or `npx playwright show-trace <path>`
 on a saved trace (`test-results/`).

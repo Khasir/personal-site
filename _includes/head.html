@@ -1,5 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% comment %} Ask AI crawlers to stay out. {% endcomment %}
+<meta name="robots" content="noai, noimageai">
+<meta name="tdm-reservation" content="1">
 {% seo title=true %}
 <link rel="preload" href="{{ '/assets/fonts/eb-garamond-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">

@@ -73,6 +73,13 @@ describe("_headers", () => {
     assert.ok(headers["permissions-policy"]);
   });
 
+  test("asks AI crawlers to stay out, for every path", () => {
+    const headers = globalHeaders();
+    assert.match(headers["x-robots-tag"], /\bnoai\b/);
+    assert.match(headers["x-robots-tag"], /\bnoimageai\b/);
+    assert.equal(headers["tdm-reservation"], "1");
+  });
+
   test("the CSP locks down scripts, framing, plugins, base and form targets", () => {
     const csp = cspDirectives();
     assert.deepEqual(csp["default-src"], ["'self'"]);
@@ -143,5 +150,14 @@ describe("_config.yml", () => {
       if (published.has(name) || excluded.has(name) || ignoredLocally.has(name)) continue;
       assert.fail(`${name} would be copied into _site: add it to exclude in _config.yml (or to this test's published list).`);
     }
+  });
+});
+
+describe("head.html", () => {
+  const head = read("_includes/head.html");
+
+  test("has the AI opt-out meta tags", () => {
+    assert.match(head, /<meta name="robots" content="noai, noimageai">/);
+    assert.match(head, /<meta name="tdm-reservation" content="1">/);
   });
 });
