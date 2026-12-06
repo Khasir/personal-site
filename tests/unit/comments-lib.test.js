@@ -6,6 +6,7 @@ import {
   isRateLimited,
   getClientIp,
   parsePostSlug,
+  checkWriteRequest,
 } from "../../functions/_lib/comments.js";
 
 describe("parseSubmission", () => {
@@ -242,5 +243,45 @@ describe("parsePostSlug", () => {
   test("rejects rather than truncates an over-long slug", () => {
     assert.equal(parsePostSlug("a".repeat(200)), "a".repeat(200));
     assert.equal(parsePostSlug("a".repeat(201)), null);
+  });
+});
+
+describe("checkWriteRequest", () => {
+  function post(headers) {
+    return new Request("https://www.example.com/api/comments", { method: "POST", headers, body: "{}" });
+  }
+
+  test("allows a same-origin JSON request", () => {
+    const request = post({ "content-type": "application/json", origin: "https://www.example.com" });
+    assert.equal(checkWriteRequest(request), null);
+  });
+
+  test("allows a JSON request with no Origin header (curl, tests)", () => {
+    assert.equal(checkWriteRequest(post({ "content-type": "application/json" })), null);
+  });
+
+  test("ignores Content-Type parameters and case", () => {
+    assert.equal(checkWriteRequest(post({ "content-type": "Application/JSON; charset=utf-8" })), null);
+  });
+
+  test("rejects the content types a cross-site form or simple fetch can send", async () => {
+    for (const type of ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x"]) {
+      const response = checkWriteRequest(post({ "content-type": type, origin: "https://www.example.com" }));
+      assert.equal(response.status, 415, type);
+      assert.ok((await response.json()).error);
+    }
+  });
+
+  test("rejects a different origin, including a different scheme, port or subdomain", () => {
+    for (const origin of [
+      "https://evil.example",
+      "http://www.example.com",
+      "https://www.example.com:8443",
+      "https://example.com",
+      "null",
+    ]) {
+      const response = checkWriteRequest(post({ "content-type": "application/json", origin }));
+      assert.equal(response.status, 403, origin);
+    }
   });
 });

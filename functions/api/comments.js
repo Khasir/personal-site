@@ -5,7 +5,8 @@ import {
   parseSubmission,
   isRateLimited,
   getClientIp,
-  parsePostSlug
+  parsePostSlug,
+  checkWriteRequest
 } from "../_lib/comments.js";
 import { groupReactions } from "../_lib/reactions.js";
 
@@ -43,6 +44,9 @@ export async function onRequestGet({ request, env }) {
 
 // POST /api/comments -- create a new comment anchored to a text selection.
 export async function onRequestPost({ request, env }) {
+  const rejected = checkWriteRequest(request);
+  if (rejected) return rejected;
+
   let body;
   try {
     body = await request.json();

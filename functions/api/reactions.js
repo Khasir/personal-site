@@ -1,4 +1,4 @@
-import { json, errorJson } from "../_lib/comments.js";
+import { json, errorJson, checkWriteRequest } from "../_lib/comments.js";
 import { parseReaction } from "../_lib/reactions.js";
 
 // POST /api/reactions -- add or remove one emoji reaction on a comment.
@@ -8,6 +8,9 @@ import { parseReaction } from "../_lib/reactions.js";
 // Guestbook entries can't be reacted to. There is no per-visitor dedupe here -
 // browsers track their own reactions in localStorage.
 export async function onRequestPost({ request, env }) {
+  const rejected = checkWriteRequest(request);
+  if (rejected) return rejected;
+
   let body;
   try {
     body = await request.json();

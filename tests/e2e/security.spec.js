@@ -47,3 +47,51 @@ test.describe("post_slug validation", () => {
     expect((await request.get("/api/comments")).status()).toBe(400);
   });
 });
+
+test.describe("cross-origin write protection", () => {
+  const endpoints = [
+    { path: "/api/comments", data: () => comment(`sec-${uniqueTag()}`) },
+    { path: "/api/guestbook", data: () => ({ name: `Sec ${uniqueTag()}` }) },
+    { path: "/api/reactions", data: () => ({ comment_id: "no-such-comment", emoji: "👍", action: "add" }) },
+  ];
+
+  for (const { path, data } of endpoints) {
+    test(`${path} rejects a non-JSON content type`, async ({ request }) => {
+      // What a cross-site form or a simple fetch can send.
+      const res = await request.post(path, {
+        headers: { "CF-Connecting-IP": fakeIp(), "Content-Type": "text/plain" },
+        data: JSON.stringify(data()),
+      });
+      expect(res.status()).toBe(415);
+    });
+
+    test(`${path} rejects another site's Origin`, async ({ request }) => {
+      const res = await request.post(path, {
+        headers: { "CF-Connecting-IP": fakeIp(), Origin: "https://evil.example" },
+        data: data(),
+      });
+      expect(res.status()).toBe(403);
+    });
+  }
+
+  test("accepts this site's own Origin", async ({ request, baseURL }) => {
+    const res = await request.post("/api/comments", {
+      headers: { "CF-Connecting-IP": fakeIp(), Origin: new URL(baseURL).origin },
+      data: comment(`sec-${uniqueTag()}`),
+    });
+    expect(res.status()).toBe(201);
+  });
+
+  test("the guestbook form still posts from the page itself", async ({ page }) => {
+    await page.setExtraHTTPHeaders({ "CF-Connecting-IP": fakeIp() });
+    await page.goto("/guestbook/");
+    const name = `Sec ${uniqueTag()}`;
+    await page.fill("#gb-name", name);
+    const posted = page.waitForResponse(
+      (res) => res.url().includes("/api/guestbook") && res.request().method() === "POST"
+    );
+    await page.click('[data-guestbook-form] button[type="submit"]');
+    expect((await posted).status()).toBe(201);
+    await expect(page.locator("[data-guestbook-entries]")).toContainText(name);
+  });
+});

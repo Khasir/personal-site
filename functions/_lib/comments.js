@@ -128,3 +128,20 @@ export function parsePostSlug(value) {
   if (!slug || slug.length > MAX_SLUG_LEN || !SLUG_PATTERN.test(slug)) return null;
   return slug;
 }
+
+/** Returns an error Response for writes possibly sent by a third-party page, or null if fine. */
+export function checkWriteRequest(request) {
+  // Cross-site forms and simple fetches can't send JSON.
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return errorJson("Content-Type must be application/json.", 415);
+  }
+
+  // Note that a missing Origin is allowed (curl, tests).
+  const origin = request.headers.get("origin");
+  if (origin !== null && origin !== new URL(request.url).origin) {
+    return errorJson("Cross-origin requests are not allowed.", 403);
+  }
+
+  return null;
+}

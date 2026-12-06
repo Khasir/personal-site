@@ -4,7 +4,8 @@ import {
   hashIp,
   parseSubmission,
   isRateLimited,
-  getClientIp
+  getClientIp,
+  checkWriteRequest
 } from "../_lib/comments.js";
 
 // GET /api/guestbook -- list approved guestbook entries, newest first.
@@ -21,6 +22,9 @@ export async function onRequestGet({ env }) {
 
 // POST /api/guestbook -- sign the guestbook.
 export async function onRequestPost({ request, env }) {
+  const rejected = checkWriteRequest(request);
+  if (rejected) return rejected;
+
   let body;
   try {
     body = await request.json();
