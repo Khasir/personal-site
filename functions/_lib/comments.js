@@ -145,3 +145,50 @@ export function checkWriteRequest(request) {
 
   return null;
 }
+
+/**
+ * Get the address a rate limit counts against. IPv6 is cut to its /64, since a
+ * client usually holds the whole range. An IPv4-mapped IPv6 address counts as
+ * its IPv4 address, and anything unparseable is returned unchanged.
+ */
+export function rateLimitBucket(ip) {
+  if (typeof ip !== "string" || !ip.includes(":")) return ip;
+
+  let addr = ip.trim().toLowerCase();
+  const zone = addr.indexOf("%");
+  if (zone !== -1) addr = addr.slice(0, zone);
+
+  // Turn a dotted IPv4 tail (::ffff:203.0.113.5) into its last two groups.
+  let ipv4Tail = null;
+  const lastColon = addr.lastIndexOf(":");
+  if (addr.slice(lastColon + 1).includes(".")) {
+    ipv4Tail = addr.slice(lastColon + 1);
+    const octets = ipv4Tail.split(".").map(Number);
+    if (octets.length !== 4 || octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) return ip;
+    addr =
+      addr.slice(0, lastColon + 1) +
+      ((octets[0] << 8) | octets[1]).toString(16) +
+      ":" +
+      ((octets[2] << 8) | octets[3]).toString(16);
+  }
+
+  const halves = addr.split("::");
+  if (halves.length > 2) return ip;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 2 ? missing < 1 : missing !== 0) return ip;
+
+  const groups = [...head, ...Array(halves.length === 2 ? missing : 0).fill("0"), ...tail];
+  if (groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return ip;
+  const normalised = groups.map((g) => parseInt(g, 16).toString(16));
+
+  const isIpv4Mapped = normalised.slice(0, 5).every((g) => g === "0") && normalised[5] === "ffff";
+  if (isIpv4Mapped) {
+    const hi = parseInt(normalised[6], 16);
+    const lo = parseInt(normalised[7], 16);
+    return [hi >> 8, hi & 255, lo >> 8, lo & 255].join(".");
+  }
+
+  return normalised.slice(0, 4).join(":") + "::/64";
+}

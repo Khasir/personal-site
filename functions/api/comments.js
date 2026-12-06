@@ -6,7 +6,8 @@ import {
   isRateLimited,
   getClientIp,
   parsePostSlug,
-  checkWriteRequest
+  checkWriteRequest,
+  rateLimitBucket
 } from "../_lib/comments.js";
 import { groupReactions } from "../_lib/reactions.js";
 
@@ -60,7 +61,7 @@ export async function onRequestPost({ request, env }) {
   const parsed = parseSubmission(body, { requireQuote: true });
   if (!parsed.ok) return errorJson(parsed.error, 400);
 
-  const ip = getClientIp(request);
+  const ip = rateLimitBucket(getClientIp(request));
   const ipHash = await hashIp(ip, env.IP_HASH_SALT || "dev-salt");
 
   if (await isRateLimited(env.personal_site_comments, ipHash)) {

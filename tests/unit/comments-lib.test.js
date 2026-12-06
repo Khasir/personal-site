@@ -7,6 +7,7 @@ import {
   getClientIp,
   parsePostSlug,
   checkWriteRequest,
+  rateLimitBucket,
 } from "../../functions/_lib/comments.js";
 
 describe("parseSubmission", () => {
@@ -283,5 +284,43 @@ describe("checkWriteRequest", () => {
       const response = checkWriteRequest(post({ "content-type": "application/json", origin }));
       assert.equal(response.status, 403, origin);
     }
+  });
+});
+
+describe("rateLimitBucket", () => {
+  test("leaves IPv4 addresses as they are", () => {
+    assert.equal(rateLimitBucket("203.0.113.5"), "203.0.113.5");
+    assert.equal(rateLimitBucket("0.0.0.0"), "0.0.0.0");
+  });
+
+  test("groups every address in an IPv6 /64 into one bucket", () => {
+    const a = rateLimitBucket("2001:db8:1234:5678::1");
+    const b = rateLimitBucket("2001:db8:1234:5678:aaaa:bbbb:cccc:dddd");
+    assert.equal(a, "2001:db8:1234:5678::/64");
+    assert.equal(a, b);
+  });
+
+  test("keeps different /64s apart", () => {
+    assert.notEqual(rateLimitBucket("2001:db8:1234:5678::1"), rateLimitBucket("2001:db8:1234:5679::1"));
+  });
+
+  test("normalises case, leading zeros and :: placement", () => {
+    assert.equal(rateLimitBucket("2001:0DB8:0000:0001:0:0:0:1"), "2001:db8:0:1::/64");
+    assert.equal(rateLimitBucket("2001:db8:0:1::1"), "2001:db8:0:1::/64");
+    assert.equal(rateLimitBucket("2001:db8::1"), "2001:db8:0:0::/64");
+    assert.equal(rateLimitBucket("::1"), "0:0:0:0::/64");
+    assert.equal(rateLimitBucket("fe80::1%eth0"), "fe80:0:0:0::/64");
+  });
+
+  test("treats an IPv4-mapped IPv6 address as that IPv4 address", () => {
+    assert.equal(rateLimitBucket("::ffff:203.0.113.5"), "203.0.113.5");
+    assert.equal(rateLimitBucket("::ffff:cb00:7105"), "203.0.113.5");
+  });
+
+  test("returns anything unparseable unchanged", () => {
+    for (const odd of ["1:2:3", "1::2::3", "gggg::1", "1:2:3:4:5:6:7:8:9", "::ffff:999.1.1.1", ":"]) {
+      assert.equal(rateLimitBucket(odd), odd);
+    }
+    assert.equal(rateLimitBucket(undefined), undefined);
   });
 });

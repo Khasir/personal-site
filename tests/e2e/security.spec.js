@@ -95,3 +95,21 @@ test.describe("cross-origin write protection", () => {
     await expect(page.locator("[data-guestbook-entries]")).toContainText(name);
   });
 });
+
+test.describe("IPv6 rate limiting", () => {
+  test("addresses in the same /64 share one rate-limit bucket", async ({ request }) => {
+    const hex = () => Math.floor(Math.random() * 0xffff).toString(16);
+    const prefix = `2001:db8:${hex()}:${hex()}`;
+    const slug = `sec-v6-${uniqueTag()}`;
+    const postFrom = (ip) => request.post("/api/comments", { headers: { "CF-Connecting-IP": ip }, data: comment(slug) });
+
+    // Five per minute are allowed, each from a different address in the /64.
+    for (let i = 1; i <= 5; i++) {
+      expect((await postFrom(`${prefix}::${i}`)).status(), `post ${i}`).toBe(201);
+    }
+    expect((await postFrom(`${prefix}:aaaa:bbbb:cccc:dddd`)).status()).toBe(429);
+
+    // A neighbouring /64 is unaffected.
+    expect((await postFrom(`2001:db8:${hex()}:${hex()}::1`)).status()).toBe(201);
+  });
+});
