@@ -26,3 +26,26 @@ test.describe("AI opt-out meta tags", () => {
     });
   }
 });
+
+test.describe("hidden AI opt-out notice", () => {
+  for (const path of PAGES) {
+    test(`${path} has the notice in the HTML but not on screen`, async ({ page }) => {
+      await page.goto(path);
+      const notice = page.locator("[data-ai-notice]");
+      await expect(notice).toHaveCount(1);
+      await expect(notice).toHaveAttribute("hidden", "");
+      await expect(notice).toBeHidden();
+      await expect(notice).toContainText("does not grant permission");
+      // Not in the rendered footer text, which is also what a screen reader gets.
+      expect(await page.locator(".site-footer").innerText()).not.toContain("does not grant permission");
+    });
+  }
+
+  test("the notice says the same as llms.txt", async ({ page, request }) => {
+    const llms = await (await request.get("/llms.txt")).text();
+    const expected = llms.replace(/^#.*$/m, "").replace(/\s+/g, " ").trim();
+    await page.goto("/");
+    const text = (await page.locator("[data-ai-notice]").textContent()).replace(/\s+/g, " ").trim();
+    expect(text).toBe(expected);
+  });
+});

@@ -675,6 +675,13 @@ is a convention that only some crawlers read, so this is honor-system too. The
 Pages Functions. Tested in `tests/e2e/ai-optout.spec.js` and
 `tests/unit/security-headers.test.js`.
 
+The `llms.txt` wording is also copied into a `hidden` paragraph
+(`data-ai-notice`) in `_includes/footer.html`, so it's on every page. Visitors
+and screen readers don't get it, but scrapers that read the raw HTML do.
+Scrapers that render the page or use readability-style extraction usually drop
+hidden text. It's a copy, not generated, so edit both when the policy changes
+(the e2e test fails if they drift apart).
+
 ### Current status
 
 - Connected to Cloudflare Pages, auto-deploying on push to `main` (prod) and
@@ -825,7 +832,9 @@ Open the URL Wrangler prints (typically http://localhost:8788).
   `ai-optout.spec.js` checks the served responses: the `X-Robots-Tag` and
   `tdm-reservation` headers on pages, the feed, a stylesheet, `llms.txt` and
   `robots.txt`, and exactly one `robots` and one `tdm-reservation` meta tag on
-  each page type.
+  each page type. It also checks the hidden `data-ai-notice` paragraph (once
+  per page, `hidden`, absent from the footer's rendered text, and the same as
+  `llms.txt` without its heading).
 
 Debugging: `npx playwright test --ui`, or `npx playwright show-trace <path>`
 on a saved trace (`test-results/`).
