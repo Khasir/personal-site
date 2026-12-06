@@ -6,6 +6,10 @@ const MAX_NAME_LEN = 80;
 const MAX_BODY_LEN = 1000;
 const MAX_QUOTE_LEN = 500;
 const MAX_EMAIL_LEN = 254;
+const MAX_SLUG_LEN = 200;
+// A thread key is either a post/note/interview slug ("my-post") 
+// or a page URL ("/", "/posts/"): a-z, 0-9, -, _, /
+const SLUG_PATTERN = /^[\p{L}\p{N}_\/-]+$/u;
 const RATE_LIMIT_WINDOW_SECONDS = 60;
 const RATE_LIMIT_MAX_PER_WINDOW = 5;
 const DAILY_RATE_LIMIT_WINDOW_SECONDS = 24 * 60 * 60;
@@ -115,4 +119,12 @@ export async function isRateLimited(db, ipHash) {
 
 export function getClientIp(request) {
   return request.headers.get("CF-Connecting-IP") || "0.0.0.0";
+}
+
+/** Returns the trimmed slug, or null if invalid. Note that long slugs are rejected, not cut. */
+export function parsePostSlug(value) {
+  if (typeof value !== "string") return null;
+  const slug = value.trim();
+  if (!slug || slug.length > MAX_SLUG_LEN || !SLUG_PATTERN.test(slug)) return null;
+  return slug;
 }

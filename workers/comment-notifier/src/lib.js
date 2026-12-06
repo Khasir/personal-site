@@ -25,6 +25,23 @@ export function groupNewComments(rows) {
   return { byPostSlug, guestbookCount };
 }
 
+const MAX_SLUG_DISPLAY_LEN = 80;
+
+/**
+ * How a thread key is shown in the digest, with control characters and
+ * whitespace collapsed and long slugs cut so it can't add lines to the email.
+ * @param {string | null | undefined} slug
+ * @returns {string}
+ */
+export function displaySlug(slug) {
+  const clean = String(slug ?? "")
+    .replace(/[\p{Cc}\p{Cf}\p{Z}]+/gu, " ")
+    .trim();
+  if (clean === "/") return "home";
+  if (!clean) return "(unknown page)";
+  return clean.length > MAX_SLUG_DISPLAY_LEN ? clean.slice(0, MAX_SLUG_DISPLAY_LEN) + "…" : clean;
+}
+
 /**
  * Builds the digest email subject/body, or null if there's nothing to send.
  * @param {{ byPostSlug: { post_slug: string, count: number }[], guestbookCount: number }} grouped
@@ -49,7 +66,7 @@ export function buildEmailBody({ byPostSlug, guestbookCount }) {
   const subject = subjectParts.join(" + ");
 
   const lines = byPostSlug.map(
-    (g) => `- ${g.post_slug === "/" ? "home" : g.post_slug}: ${g.count} new comment${g.count === 1 ? "" : "s"}`
+    (g) => `- ${displaySlug(g.post_slug)}: ${g.count} new comment${g.count === 1 ? "" : "s"}`
   );
   if (guestbookCount > 0) {
     lines.push(`- guestbook: ${guestbookCount} new ${guestbookCount === 1 ? "entry" : "entries"}`);

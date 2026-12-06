@@ -5,6 +5,7 @@ import {
   hashIp,
   isRateLimited,
   getClientIp,
+  parsePostSlug,
 } from "../../functions/_lib/comments.js";
 
 describe("parseSubmission", () => {
@@ -207,5 +208,39 @@ describe("getClientIp", () => {
   test("falls back to a placeholder when the header is missing", () => {
     const request = new Request("https://example.com");
     assert.equal(getClientIp(request), "0.0.0.0");
+  });
+});
+
+describe("parsePostSlug", () => {
+  test("accepts post slugs and page URLs, trimmed", () => {
+    assert.equal(parsePostSlug("hello-world"), "hello-world");
+    assert.equal(parsePostSlug("  my_post-2  "), "my_post-2");
+    assert.equal(parsePostSlug("/"), "/");
+    assert.equal(parsePostSlug("/posts/"), "/posts/");
+    assert.equal(parsePostSlug("café-été"), "café-été");
+  });
+
+  test("rejects missing, empty and non-string values", () => {
+    assert.equal(parsePostSlug(undefined), null);
+    assert.equal(parsePostSlug(null), null);
+    assert.equal(parsePostSlug(""), null);
+    assert.equal(parsePostSlug("   "), null);
+    assert.equal(parsePostSlug(42), null);
+    assert.equal(parsePostSlug(["a"]), null);
+  });
+
+  test("rejects anything that could carry text or a link into the digest email", () => {
+    assert.equal(parsePostSlug("a\nb"), null);
+    assert.equal(parsePostSlug("home: 1 new comment\n\nURGENT"), null);
+    assert.equal(parsePostSlug("two words"), null);
+    assert.equal(parsePostSlug("https://evil.example/login"), null);
+    assert.equal(parsePostSlug("evil.example/login"), null);
+    assert.equal(parsePostSlug("a\u0000b"), null);
+    assert.equal(parsePostSlug("a\u202eb"), null);
+  });
+
+  test("rejects rather than truncates an over-long slug", () => {
+    assert.equal(parsePostSlug("a".repeat(200)), "a".repeat(200));
+    assert.equal(parsePostSlug("a".repeat(201)), null);
   });
 });

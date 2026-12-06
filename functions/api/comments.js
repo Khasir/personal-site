@@ -4,15 +4,16 @@ import {
   hashIp,
   parseSubmission,
   isRateLimited,
-  getClientIp
+  getClientIp,
+  parsePostSlug
 } from "../_lib/comments.js";
 import { groupReactions } from "../_lib/reactions.js";
 
 // GET /api/comments?slug=<post-slug> -- list approved comments for a post.
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  const slug = url.searchParams.get("slug");
-  if (!slug) return errorJson("Missing slug.", 400);
+  const slug = parsePostSlug(url.searchParams.get("slug"));
+  if (!slug) return errorJson("Missing or invalid slug.", 400);
 
   const db = env.personal_site_comments;
   const [{ results }, { results: reactionRows }] = await Promise.all([
@@ -49,8 +50,8 @@ export async function onRequestPost({ request, env }) {
     return errorJson("Invalid JSON body.", 400);
   }
 
-  const postSlug = typeof body.post_slug === "string" ? body.post_slug.trim() : "";
-  if (!postSlug) return errorJson("Missing post_slug.", 400);
+  const postSlug = parsePostSlug(body.post_slug);
+  if (!postSlug) return errorJson("Missing or invalid post_slug.", 400);
 
   const parsed = parseSubmission(body, { requireQuote: true });
   if (!parsed.ok) return errorJson(parsed.error, 400);
