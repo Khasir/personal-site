@@ -250,13 +250,15 @@ figures/galleries, encryption, comments, reactions and link previews all work.
 - **Own feed**: `/interviews/feed.xml` (`interviews-feed.xml`, hand-written
   Atom, same shape as `feed.xml`). Dated from `post_date` (the posts feed
   uses `date`, which for a collection without filename dates would just be
-  build time); skips `hidden`; excerpt-only by default (same three
-  checks as `feed.xml`: the entry's `feed.excerpt_only`, then `encrypted`,
-  then `site.feed.excerpt_only`; the first is set to `true` for every
-  interview by the `interviews` entry in `_config.yml`'s `defaults`, and
-  `feed: { excerpt_only: false }` in an interview's frontmatter sends its full
-  content instead), so only the summary (`link_preview`, else the first
-  paragraph) is sent; `site.feed.posts_limit`
+  build time); skips `hidden`; sends full content plus a summary
+  (`link_preview`, else the first paragraph). Same three checks as `feed.xml`
+  decide this: the entry's `feed.excerpt_only`, then `encrypted`, then
+  `site.feed.excerpt_only`. The `interviews` entry in `_config.yml`'s
+  `defaults` sets the first to `false`, which Liquid's `default` treats as
+  unset, so it falls through to the later checks: encrypted interviews stay
+  summary-only, and `feed: { excerpt_only: true }` in an interview's
+  frontmatter makes it summary-only too (it used to be the default for all
+  interviews); `site.feed.posts_limit`
   (default 10) most recent, shared with `feed.xml`. Linked only from the
   interviews page (`rss feed for interviews`, `.see-all`) and an
   autodiscovery `<link rel="alternate">` in `<head>` on that page and on

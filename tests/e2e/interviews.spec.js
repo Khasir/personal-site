@@ -106,10 +106,9 @@ test.describe("interviews: feed", () => {
     expect(entry, "the fixture interview has an entry in the feed").toBeDefined();
     expect(entry).toContain(`<title type="html">${INTERVIEW_FIXTURE.title}</title>`);
     expect(entry).toContain(INTERVIEW_FIXTURE.linkPreview);
-    // Excerpt-only (the _config.yml default for interviews): the summary is
-    // there, the full body isn't.
-    expect(entry).not.toContain("<content");
-    expect(entry).not.toContain(INTERVIEW_FIXTURE.body);
+    // Full content (the _config.yml default for interviews) as well as the summary
+    expect(entry).toContain("<content");
+    expect(entry).toContain(INTERVIEW_FIXTURE.body);
     // Dated from post_date, not the build time.
     expect(entry).toContain("<published>2024-01-02");
     expect(entry).toContain(`<category term="${INTERVIEW_TAG}" />`);
