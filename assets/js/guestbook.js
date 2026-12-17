@@ -52,7 +52,14 @@
       if (entry.body) {
         var body = document.createElement("p");
         body.className = "comment-body";
-        body.textContent = entry.body;
+        // One block per line, so CSS can space them. Empty lines are skipped.
+        entry.body.split("\n").forEach(function (line) {
+          if (!line) return;
+          var lineEl = document.createElement("span");
+          lineEl.className = "comment-line";
+          lineEl.textContent = line;
+          body.appendChild(lineEl);
+        });
         li.appendChild(body);
       }
 

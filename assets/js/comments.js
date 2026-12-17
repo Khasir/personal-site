@@ -475,7 +475,14 @@
       time.textContent = formatTime(c.created_at);
       var body = document.createElement("p");
       body.className = "comment-body";
-      body.textContent = c.body;
+      // One block per line, so CSS can space them. Empty lines are skipped.
+      c.body.split("\n").forEach(function (line) {
+        if (!line) return;
+        var lineEl = document.createElement("span");
+        lineEl.className = "comment-line";
+        lineEl.textContent = line;
+        body.appendChild(lineEl);
+      });
       var reactionsEl = document.createElement("div");
       reactionsEl.className = "comment-reactions";
       reactionsEl.dataset.reactionsFor = c.id;

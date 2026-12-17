@@ -448,9 +448,13 @@ Both backed by the same `comments` D1 table (`functions/`), split by a
 - **Line breaks in bodies**: `parseSubmission()` runs the body through
   `cleanBody()`, which turns any run of line breaks (plus the blank space
   around them) into one `\n`, so no blank lines. The quote isn't touched
-  (it has to match the page text). `.comment-body` has `white-space:
-  pre-wrap` (comments and guestbook), so the breaks show; the text is still
-  set with `textContent`. Rows stored before this keep whatever they had.
+  (it has to match the page text). `comments.js` and `guestbook.js` split
+  the body on `\n` into one `span.comment-line` (`display: block`) per
+  line, skipping empty ones, and `.comment-line + .comment-line` adds a
+  `0.5em` gap (em, so it scales with the larger-size option). Each line is
+  still set with `textContent`, and `.comment-body` keeps `white-space:
+  pre-wrap` so spaces within a line are kept. Rows stored before this keep
+  their blank lines in the DB, but they don't show.
 - **Hourly email digest** — see below.
 - **Overlapping highlights**: overlapping comment ranges are re-partitioned
   into non-overlapping `<mark>` segments each tagged with every covering
