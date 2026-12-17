@@ -41,6 +41,12 @@ function cleanString(value, maxLen) {
   return trimmed.length ? trimmed : null;
 }
 
+// Collapse multiple newlines into one
+function cleanBody(value, maxLen) {
+  if (typeof value !== "string") return null;
+  return cleanString(value.replace(/\s*[\r\n]\s*/g, "\n"), maxLen);
+}
+
 // Length-caps without trimming. Unlike name/body/quote, prefix/suffix are
 // exact surrounding-text context captured for re-anchoring a comment on
 // the page -- trimming them corrupts that whenever the boundary sits next
@@ -67,7 +73,7 @@ export function parseSubmission(body, { requireQuote, requireBody = true }) {
   }
 
   const name = cleanString(body.name, MAX_NAME_LEN);
-  const text = cleanString(body.body, MAX_BODY_LEN);
+  const text = cleanBody(body.body, MAX_BODY_LEN);
   if (!name || (requireBody && !text)) {
     return { ok: false, error: requireBody ? "Name and comment are required." : "Name is required." };
   }

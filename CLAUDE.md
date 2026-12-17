@@ -445,6 +445,12 @@ Both backed by the same `comments` D1 table (`functions/`), split by a
   counted per /64 — `functions/_lib/comments.js`), `post_slug` validation
   and a same-origin/JSON-only check on every write (see "Security" below);
   no CAPTCHA yet, but the path allows one.
+- **Line breaks in bodies**: `parseSubmission()` runs the body through
+  `cleanBody()`, which turns any run of line breaks (plus the blank space
+  around them) into one `\n`, so no blank lines. The quote isn't touched
+  (it has to match the page text). `.comment-body` has `white-space:
+  pre-wrap` (comments and guestbook), so the breaks show; the text is still
+  set with `textContent`. Rows stored before this keep whatever they had.
 - **Hourly email digest** — see below.
 - **Overlapping highlights**: overlapping comment ranges are re-partitioned
   into non-overlapping `<mark>` segments each tagged with every covering

@@ -740,7 +740,7 @@ button[data-comment-thread-close] {
 }
 .comment-author { font-weight: 600; font-size: 1.15rem; }
 .comment-time { color: var(--color-muted); font-size: 1.15rem; margin-left: 0.4rem; }
-.comment-body { margin: 0.15rem 0 0; font-size: 1.15rem; }
+.comment-body { margin: 0.15rem 0 0; font-size: 1.15rem; white-space: pre-wrap; }
 
 /* Emoji reactions (inside the thread popover) */
 
