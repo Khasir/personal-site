@@ -604,7 +604,7 @@ hr {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 4rem;
-  margin: 2.5rem 0 0;
+  margin: 2.5rem 0;
 }
 @media (min-width: 800px) {
   .page-pager { column-gap: 10rem; }
