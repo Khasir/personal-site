@@ -18,6 +18,13 @@ palette. Fonts are self-hosted (`assets/fonts/`, regular + italic variable
 files, weights 400–700) rather than pulled from Google Fonts, to avoid
 sending visitor IPs to Google.
 
+Code (`code`, `kbd`, `samp`, `pre`) is Inconsolata via `--font-mono`, a
+variable woff2 limited to weights 400–700 at normal width (converted from the
+TTF with fontTools), licence in `assets/fonts/inconsolata-OFL.txt`. It has no
+italic file and no preload. The readable-font option switches `--font-mono` to
+the browser's own monospace, written `monospace, monospace` so browsers don't
+shrink it.
+
 Palette (full list in `:root`, `assets/css/main.css`): background `#eadbcb`,
 text `#000000`, links `#1155cc`; blockquotes background `#fff2cc`, border
 `#cbb99e`, text `#1b1b1a`.

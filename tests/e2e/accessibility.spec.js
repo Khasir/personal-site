@@ -368,3 +368,30 @@ test("header trigger is icon-only, footer trigger is label-only, and the two men
   expect(await htmlFont(page)).toBeNull();
   await expect(page.locator("#a11y-menu-footer [data-a11y-option=font]")).toHaveAttribute("aria-pressed", "false");
 });
+
+test("code is Inconsolata, or the browser's monospace with the readable font", async ({ page }) => {
+  await page.goto(POST);
+  await page.evaluate(() => {
+    const code = document.createElement("code");
+    code.id = "code-probe";
+    code.textContent = "0O 1lI";
+    document.querySelector(".entry-content p").append(code);
+  });
+  const probe = () => page.locator("#code-probe").evaluate((el) => ({
+    family: getComputedStyle(el).fontFamily,
+    size: getComputedStyle(el).fontSize,
+    parentSize: getComputedStyle(el.parentElement).fontSize,
+  }));
+
+  let code = await probe();
+  expect(code.family).toBe("Inconsolata, monospace");
+  expect(code.size).toBe(code.parentSize);
+  // The font file itself loads
+  expect(await page.evaluate(async () => (await document.fonts.load("1em Inconsolata")).length)).toBe(1);
+
+  await toggle(page).click();
+  await fontOpt(page).click();
+  code = await probe();
+  expect(code.family).toBe("monospace, monospace");
+  expect(code.size).toBe(code.parentSize);
+});

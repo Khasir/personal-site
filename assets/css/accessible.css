@@ -47,6 +47,8 @@ html[data-a11y-font="on"] {
 
   /* Despite 'serif' (kept to minimize changes to main.css), this is the body font for the whole site. */
   --font-serif: "Aleo", Georgia, "Times New Roman", serif;
+  /* The browser's own monospace. Listed twice so it isn't drawn smaller */
+  --font-mono: monospace, monospace;
 }
 
 html[data-a11y-font="on"] body { line-height: 1.75; }
