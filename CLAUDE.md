@@ -744,11 +744,11 @@ hidden text. It's a copy, not generated, so edit both when the policy changes
   `wrangler.toml` — the Pages dashboard no longer accepts plain-text env
   vars for this project ("managed through wrangler.toml"), only secrets. Not
   set for `dev`/preview, so it stays off there too.
-- Since dashboard text vars are no longer accepted, double-check
-  `RUBY_VERSION=3.2.10` (previously set as a dashboard Text var per
-  Deployment steps below) still applies to the `main` build — it likely
-  needs to move into `wrangler.toml` (`[env.production.vars]`) too, or the
-  build may be running against a different default Ruby version now.
+- Ruby is pinned by `.ruby-version` (4.0.10) at the repo root, which the
+  Cloudflare Pages build reads for both production and previews. A
+  `RUBY_VERSION` variable left in the dashboard may override it, so remove it
+  there. Locally, the Ruby snap should track `4.0/stable`: 4.1 can't load the
+  installed native gems, and the locked `ffi` needs Ruby < 4.1.
 
 ### Local development
 
@@ -894,7 +894,8 @@ Merges to `main` and other branches auto-deploy.
 a Cloudflare Pages project (Compute → Workers and Pages → Create
 application → Pages → Continue with GitHub) with framework preset Jekyll,
 build command `node scripts/check-env.js && jekyll build`, output `_site`,
-env vars Secret `IP_HASH_SALT` + Text `RUBY_VERSION=3.2.10`; auto-deploy
+env vars Secret `IP_HASH_SALT` + Text `RUBY_VERSION=3.2.10` (since replaced
+by `.ruby-version`); auto-deploy
 enabled only for `main`.
 
 **Dev**: created dev D1 via `npx wrangler d1 create
