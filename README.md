@@ -114,7 +114,7 @@ npm run notifier:deploy:prod
     - Set build output directory: `_site`
     - Added environment vars:
         - Secret: `IP_HASH_SALT` = whatever
-        - Text: `RUBY_VERSION` = `3.2.10` to match local dev
+    - Note that Ruby version is read from [.ruby-version](./.ruby-version)
 4. Enabled automatic deployments only for `main`.
 
 #### Dev
