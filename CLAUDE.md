@@ -744,11 +744,15 @@ hidden text. It's a copy, not generated, so edit both when the policy changes
   `wrangler.toml` — the Pages dashboard no longer accepts plain-text env
   vars for this project ("managed through wrangler.toml"), only secrets. Not
   set for `dev`/preview, so it stays off there too.
-- Ruby is pinned by `.ruby-version` (4.0.10) at the repo root, which the
-  Cloudflare Pages build reads for both production and previews. A
-  `RUBY_VERSION` variable left in the dashboard may override it, so remove it
-  there. Locally, the Ruby snap should track `4.0/stable`: 4.1 can't load the
-  installed native gems, and the locked `ffi` needs Ruby < 4.1.
+- Ruby is pinned by `.ruby-version` (3.4.4) at the repo root, which the
+  Cloudflare Pages build reads for both production and previews. 3.4.4 is
+  preinstalled on the v3 build image; any other version is compiled from
+  source on each build (4.0.10 added about 3.5 minutes). A `RUBY_VERSION`
+  variable in the dashboard may override the file, so leave it unset. The
+  dashboard build command starts with `ruby -v &&`, so each log records the
+  version. On one of the local Linux-based development machines, Ruby is newer: the snap should track `4.0/stable`, since
+  4.1 can't load the installed native gems and the locked `ffi` needs
+  Ruby < 4.1.
 
 ### Local development
 
